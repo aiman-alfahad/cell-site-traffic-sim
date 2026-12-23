@@ -1,5 +1,7 @@
 # Cell-Site Traffic Simulator
 
+[![tests](https://github.com/aiman-alfahad/cell-site-traffic-sim/actions/workflows/tests.yml/badge.svg)](https://github.com/aiman-alfahad/cell-site-traffic-sim/actions/workflows/tests.yml) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 A Python simulation of a three-sector mobile base station (4G LTE or 5G NR) serving a
 population of subscribers over a day or a week. It models **who is connected**, **what kind
 of data they use**, **how much traffic the site carries minute by minute**, **when the busy

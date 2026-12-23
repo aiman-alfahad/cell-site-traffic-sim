@@ -1,0 +1,36 @@
+{
+  "scenario": "business_4g_day",
+  "area": "business",
+  "technology": "4G LTE (4 carriers, 60 MHz)",
+  "site_capacity_mbps": 294.0,
+  "subscribers": 2000,
+  "days_simulated": 1,
+  "avg_daily_served_GB": 1518.8,
+  "avg_daily_GB_by_service": {
+    "Video streaming": 808.4,
+    "Social media": 271.0,
+    "Web browsing": 224.3,
+    "Downloads & updates": 110.3,
+    "Voice & video calls": 124.3,
+    "Online gaming": 31.9,
+    "Messaging": 32.1
+  },
+  "busy_hour": "10:00-11:00",
+  "quietest_hour": "04:00-05:00",
+  "busy_hour_site_demand_mbps": 303.2,
+  "quiet_hour_site_demand_mbps": 15.1,
+  "peak_to_average_ratio": 2.04,
+  "busy_hour_sector_utilisation_pct": {
+    "sector_1": 124.5,
+    "sector_2": 108.2,
+    "sector_3": 76.7
+  },
+  "busy_hour_p95_latency_ms": 314.7,
+  "busy_hour_median_new_user_mbps": 3.4,
+  "minutes_above_80pct_load": 559,
+  "minutes_congested": 440,
+  "peak_connected_users": 706,
+  "peak_active_sessions": 416,
+  "max_subscribers_at_80pct": 1307,
+  "years_to_upgrade_at_20pct_growth": 0.0
+}

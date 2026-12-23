@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cell-site-traffic-sim"
+version = "1.0.0"
+description = "4G/5G three-sector cell-site traffic, QoS and capacity simulator"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Aiman Al-Fahad", email = "aimantelecom25@gmail.com"}]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "pandas>=2.0", "matplotlib>=3.7"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://github.com/aiman-alfahad/cell-site-traffic-sim"
+"Live demo" = "https://aiman-alfahad.github.io/cell-site-traffic-sim/"
+
+[tool.setuptools]
+packages = ["celltraffic"]

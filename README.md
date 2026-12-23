@@ -33,6 +33,14 @@ sector loads, latency and the 24-hour busy-hour curve change live (English / Ara
 | **KPIs** | Daily volume (total and per service), time-consistent busy hour, quietest hour, peak-to-average ratio, busy-hour utilisation per sector, p95 latency, median user throughput, minutes above 80% load, congested minutes. |
 | **Planning** | Maximum subscribers at the 80% busy-hour threshold, and years until upgrade under annual traffic growth. |
 
+## Install as a package
+
+```bash
+pip install git+https://github.com/aiman-alfahad/cell-site-traffic-sim.git
+```
+
+or download the latest version from [Releases](https://github.com/aiman-alfahad/cell-site-traffic-sim/releases).
+
 ## Example results (residential area, 2,000 subscribers, 0.8 GB/sub/day, 7 days, match on Friday)
 
 | KPI | 4G LTE site | 5G NR + 4G site |

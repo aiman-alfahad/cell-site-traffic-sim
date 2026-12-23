@@ -9,6 +9,14 @@ carry before it needs an upgrade.
 
 Author: **Aiman Mohammed Ali Al-Fahad** (M.Sc. Networks & Telecommunications)
 
+### ▶ Live demo: https://aiman-alfahad.github.io/cell-site-traffic-sim/
+
+An interactive browser version of the same model: choose the area, 4G or 5G, the number of
+subscribers and their daily data, switch on a football match, and watch users, traffic mix,
+sector loads, latency and the 24-hour busy-hour curve change live (English / Arabic).
+
+[![Interactive simulator](docs/screenshot.png)](https://aiman-alfahad.github.io/cell-site-traffic-sim/)
+
 ![Daily traffic profile](results/residential_4g_week/daily_profile.png)
 
 ## What the model does
@@ -88,6 +96,7 @@ celltraffic/
 run_simulation.py   command-line entry point
 tests/              unit tests
 results/            example outputs
+docs/index.html     interactive browser demo (GitHub Pages), same assumptions as celltraffic/
 ```
 
 ## Assumptions and limits

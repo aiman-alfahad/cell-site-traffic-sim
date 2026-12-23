@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell-Site Traffic Simulator: Aiman Al-Fahad</title>
+<meta name="description" content="Interactive simulation of a three-sector 4G/5G cell site: users, service mix, busy hour, QoS and capacity. By Aiman Al-Fahad.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#f6f7f9;--surface:#ffffff;--muted-bg:#eef1f5;--text:#17202b;--muted:#5d6b7a;--border:#d8dee6;--accent:#2563eb;--shadow:0 1px 3px rgba(0,0,0,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--surface:#161b22;--muted-bg:#1c222b;--text:#e6edf3;--muted:#8b98a8;--border:#2c3440;--accent:#5b9bff;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}
+h1{font-size:clamp(20px,3.2vw,28px);margin:0 0 4px}
+.sub{color:var(--muted);margin:0;font-size:14px;max-width:760px}
+.links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+a{color:var(--accent)}
+.btn,select{font:inherit;font-size:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:6px 11px;cursor:pointer}
+.btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+a.btn{text-decoration:none;display:inline-block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow);margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media(max-width:640px){.sliders{grid-template-columns:1fr}.sl{flex-direction:column;align-items:stretch;gap:2px}}
+.sl{display:flex;align-items:center;gap:10px}
+.sl input{flex:1;min-width:100px;accent-color:var(--accent)}
+.lbl{font-size:13px;color:var(--muted)}
+.lbl b{color:var(--text)}
+.status{font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--border);font-weight:600;margin-top:4px}
+canvas{width:100%;display:block;border-radius:10px;background:var(--muted-bg)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.k{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:8px 10px}
+.k b{display:block;font-size:19px;direction:ltr;unicode-bidi:isolate}
+[dir=rtl] .k b{text-align:right}
+.k span{font-size:12px;color:var(--muted)}
+.grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px}
+@media(max-width:820px){.grid3{grid-template-columns:1fr}}
+.mix{display:flex;flex-direction:column;gap:5px;font-size:13px;margin-top:6px}
+.mix .t{display:flex;justify-content:space-between;gap:8px}
+.mix .t span:last-child{direction:ltr;unicode-bidi:isolate;color:var(--muted);white-space:nowrap}
+.bar{height:7px;border-radius:4px;background:var(--border);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+h2{font-size:15px;margin:0 0 2px}
+.info{font-size:13px;line-height:1.7}
+.info b{direction:ltr;unicode-bidi:isolate}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+.note{font-size:13px;color:var(--muted);line-height:1.65}
+table{border-collapse:collapse;font-size:13px;margin-top:6px;width:100%}
+td,th{border:1px solid var(--border);padding:4px 8px;text-align:start}
+footer{margin-top:18px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+<header>
+  <div>
+    <h1 data-i="title">Cell-Site Traffic Simulator</h1>
+    <p class="sub"><span data-i="by">by</span> <b>Aiman Al-Fahad</b> · <span data-i="intro">A live model of one three-sector 4G / 5G base station over a day: who is connected, what data they use, when the busy hour hits, and what congestion does to speed and latency.</span></p>
+  </div>
+  <div class="links">
+    <button class="btn" id="lang">عربي</button>
+    <a class="btn" href="https://github.com/aiman-alfahad/cell-site-traffic-sim" data-i="code">Python code on GitHub</a>
+  </div>
+</header>
+
+<div class="card">
+  <div class="row">
+    <button class="btn" id="play" data-i="pause">Pause</button>
+    <select id="speed" aria-label="speed"><option value="10" data-i="slow">Slow</option><option value="30" data-i="normal">Normal</option><option value="90" data-i="fast">Fast</option></select>
+    <select id="area" aria-label="area"><option value="residential" data-i="a_res">Residential area</option><option value="business" data-i="a_biz">Business district</option><option value="university" data-i="a_uni">University campus</option><option value="highway" data-i="a_hwy">Highway / commuter road</option></select>
+    <select id="tech" aria-label="technology"><option value="4g" data-i="t4">4G LTE site (294 Mbps)</option><option value="5g" data-i="t5">5G NR + 4G site (1,493 Mbps)</option></select>
+    <button class="btn" id="ev" data-i="event">Football match 20:00–22:00</button>
+    <button class="btn" id="wk" data-i="weekend">Weekend day</button>
+  </div>
+  <div class="sliders">
+    <div class="sl"><span class="lbl"><span data-i="subs">Subscribers around the site</span>: <b id="subsV"></b></span><input type="range" id="subs" min="300" max="8000" step="100"></div>
+    <div class="sl"><span class="lbl"><span data-i="gb">Data per subscriber per day</span>: <b id="gbV"></b> GB</span><input type="range" id="gb" min="0.2" max="3" step="0.1"></div>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="card" style="padding:10px">
+  <canvas id="scene" aria-label="cell site animation"></canvas>
+</div>
+
+<div class="kpis">
+  <div class="k"><b id="k_conn"></b><span data-i="k_conn">Connected users</span></div>
+  <div class="k"><b id="k_act"></b><span data-i="k_act">Active sessions now</span></div>
+  <div class="k"><b id="k_dem"></b><span data-i="k_dem">Site traffic now (Mbps)</span></div>
+  <div class="k"><b id="k_rho"></b><span data-i="k_rho">Site utilisation</span></div>
+  <div class="k"><b id="k_lat"></b><span data-i="k_lat">Latency, busiest sector</span></div>
+  <div class="k"><b id="k_spd"></b><span data-i="k_spd">Speed for a new user</span></div>
+  <div class="k"><b id="k_drop"></b><span data-i="k_drop">Unserved demand</span></div>
+  <div class="k"><b id="k_day"></b><span data-i="k_day">Data served today so far</span></div>
+</div>
+
+<div class="card grid3">
+  <div><h2 data-i="mixT">Traffic mix right now</h2><div class="mix" id="mix"></div></div>
+  <div><h2 data-i="secT">Three sectors (120° each, 40 / 35 / 25% of traffic)</h2><div class="mix" id="sec"></div><div class="info" id="day" style="margin-top:10px"></div></div>
+  <div><h2 data-i="planT">Capacity planning</h2><div class="info" id="plan"></div></div>
+</div>
+
+<div class="card">
+  <h2 data-i="chartT">24-hour traffic vs. site capacity</h2>
+  <div class="lbl" data-i="chartS" style="margin-bottom:6px">Bar colour = load of the busiest sector. Click any hour to jump there.</div>
+  <canvas id="chart" aria-label="24 hour traffic chart"></canvas>
+</div>
+
+<details class="card">
+  <summary data-i="howT">How the model works</summary>
+  <div class="note" id="how"></div>
+</details>
+
+<footer><span data-i="foot">Same assumptions as the Python package in this repository (celltraffic/config.py, traffic.py, cell.py). Figures are engineering averages, not measurements from a real network.</span> · <a href="https://github.com/aiman-alfahad">github.com/aiman-alfahad</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// ---------- model (mirrors celltraffic/config.py, traffic.py, cell.py) ----------
+var LTE=[[20,1.7,1],[20,1.7,1],[10,1.5,1],[10,1.5,1]];
+var NR=[[100,5.4,0.74]];
+function secCap(c){var s=0;for(var i=0;i<c.length;i++)s+=c[i][0]*c[i][1]*c[i][2];return s;}
+var TECH={"4g":{sec:secCap(LTE),lat:25,peak:60},"5g":{sec:secCap(NR.concat(LTE)),lat:12,peak:400}};
+var AREAS={
+ residential:{w:[30,20,14,10,9,11,20,35,48,55,60,64,68,66,64,66,72,80,88,95,100,98,85,55],wk:1.10},
+ business:{w:[12,8,6,5,5,7,18,45,75,92,100,98,90,95,96,92,80,60,45,38,34,30,24,16],wk:0.45},
+ university:{w:[15,10,7,5,5,6,12,35,70,90,98,100,92,96,94,85,65,50,45,42,40,36,30,22],wk:0.40},
+ highway:{w:[20,14,10,9,12,25,60,95,85,60,55,58,62,60,62,75,95,100,80,55,45,38,32,25],wk:0.80}};
+var SERVICES=[["video",3.0,"#e4572e"],["social",1.2,"#3b82f6"],["web",0.8,"#10b981"],["download",6.0,"#a855f7"],["calls",0.6,"#f59e0b"],["gaming",0.15,"#ec4899"],["messaging",0.05,"#64748b"]];
+var BASE_MIX={video:.58,social:.17,web:.09,download:.07,calls:.05,gaming:.02,messaging:.02};
+var SPLIT=[0.40,0.35,0.25],HEAVY={video:1,download:1,social:1},THRESH=0.80;
+
+var S={area:"residential",tech:"4g",subs:2000,gb:0.8,event:false,weekend:false,speed:30,lang:"en"};
+try{var q=new URLSearchParams(location.search);if(q.get("lang")==="ar")S.lang="ar";}catch(e){}
+
+function mixAt(h){var m={},k;for(k in BASE_MIX)m[k]=BASE_MIX[k];
+ if(h>=18){m.video+=.08;m.web-=.04;m.download-=.04;}
+ if(h>=1&&h<6){m.download+=.15;m.video-=.12;m.social-=.03;}
+ if(S.area==="business"&&h>=8&&h<17){m.web+=.08;m.calls+=.04;m.video-=.12;}
+ if(S.area==="university"&&h>=8&&h<17){m.social+=.05;m.web+=.04;m.video-=.09;}
+ if(S.area==="highway"){m.calls+=.04;m.video-=.04;}
+ if(S.event&&h>=20&&h<22){m.video+=.08;m.social+=.04;m.web-=.04;m.download-=.06;m.calls-=.02;}
+ var s=0;for(k in m){m[k]=Math.max(m[k],.005);s+=m[k];}for(k in m)m[k]/=s;return m;}
+function evMult(h,ev){if(!ev)return 1;if(h>=20&&h<22)return 1.45;if(h===19||h===22)return 1.15;return 1;}
+// expected site demand (Mbps) at time t (hours, 0..24): hourly weights placed at hour mid-points, cyclic linear interpolation
+function demandAt(t,subs,gb,area,weekend,ev){var w=AREAS[area].w,sum=0,i;for(i=0;i<24;i++)sum+=w[i];
+ var x=((t%24)+24)%24-0.5,i0=Math.floor(x),f=x-i0;var a=w[(i0+24)%24]/sum,b=w[(i0+25)%24]/sum;
+ var d=subs*gb*8000*(a*(1-f)+b*f)/3600;if(weekend)d*=AREAS[area].wk;return d*evMult(Math.floor(((t%24)+24)%24),ev);}
+function D(t){return demandAt(t,S.subs,S.gb,S.area,S.weekend,S.event);}
+function hourMean(h,fn){var s=0;for(var m=0;m<12;m++)s+=fn(h+(m+0.5)/12);return s/12;}
+function poisson(l){if(l<=0)return 0;if(l<30){var L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+ var u=Math.random()||1e-9,v=Math.random();return Math.max(0,Math.round(l+Math.sqrt(l)*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)));}
+function evalCell(dem,heavy,cap,T){var rho=dem/cap;return{rho:rho,served:Math.min(dem,cap),unserved:Math.max(0,dem-cap),
+ lat:T.lat+6*rho/(1-Math.min(rho,0.97)),nu:Math.min(T.peak,0.5*Math.max(0,cap-dem)+cap/Math.max(1,heavy)),blk:rho>1?(1-1/rho)*100:0};}
+// one Monte-Carlo step: Poisson sessions per service and sector, like simulate.py
+function step(t){var T=TECH[S.tech],h=Math.floor(t%24),mix=mixAt(h),site=D(t),out={t:t,h:h,mix:mix,site:site,sec:[],dem:0,served:0,unserved:0,active:0,conn:0,svc:{}};
+ SERVICES.forEach(function(s){out.svc[s[0]]=0;});
+ for(var j=0;j<3;j++){var dem=0,act=0,hv=0;for(var i=0;i<SERVICES.length;i++){var s=SERVICES[i];var n=poisson(site*SPLIT[j]*mix[s[0]]/s[1]);dem+=n*s[1];act+=n;if(HEAVY[s[0]])hv+=n;out.svc[s[0]]+=n*s[1];}
+  var c=evalCell(dem,hv,T.sec,T);out.sec.push(c);out.dem+=dem;out.served+=c.served;out.unserved+=c.unserved;out.active+=act;
+  out.conn+=Math.min(Math.floor(S.subs*SPLIT[j]),Math.round(act*1.6+S.subs*SPLIT[j]*0.02));}
+ out.cap=T.sec*3;out.rho=out.dem/out.cap;out.maxRho=Math.max(out.sec[0].rho,out.sec[1].rho,out.sec[2].rho);
+ out.lat=Math.max(out.sec[0].lat,out.sec[1].lat,out.sec[2].lat);out.nu=Math.min(out.sec[0].nu,out.sec[1].nu,out.sec[2].nu);
+ out.drop=out.dem>0?out.unserved/out.dem*100:0;return out;}
+// expected data served (GB) from 00:00 to t, sector by sector
+function servedUpTo(t){var cap=TECH[S.tech].sec,g=0,dt=1/30;for(var x=dt/2;x<t;x+=dt){var d=D(x),stp=Math.min(dt,t-(x-dt/2));for(var j=0;j<3;j++)g+=Math.min(d*SPLIT[j],cap)*stp*3600/8000;}return g;}
+function busySector(subs,area,gb,tech){var mx=0;for(var h=0;h<24;h++){var v=hourMean(h,function(t){return demandAt(t,1,gb,area,false,false);});if(v>mx)mx=v;}return subs*mx*SPLIT[0]/TECH[tech].sec;}
+
+// ---------- i18n ----------
+var TX={en:{title:"Cell-Site Traffic Simulator",by:"by",intro:"A live model of one three-sector 4G / 5G base station over a day: who is connected, what data they use, when the busy hour hits, and what congestion does to speed and latency.",code:"Python code on GitHub",pause:"Pause",play:"Play",slow:"Slow",normal:"Normal",fast:"Fast",a_res:"Residential area",a_biz:"Business district",a_uni:"University campus",a_hwy:"Highway / commuter road",t4:"4G LTE site (294 Mbps)",t5:"5G NR + 4G site (1,493 Mbps)",event:"Football match 20:00–22:00",weekend:"Weekend day",subs:"Subscribers around the site",gb:"Data per subscriber per day",k_conn:"Connected users",k_act:"Active sessions now",k_dem:"Site traffic now (Mbps)",k_rho:"Site utilisation",k_lat:"Latency, busiest sector",k_spd:"Speed for a new user",k_drop:"Unserved demand",k_day:"Data served today so far",mixT:"Traffic mix right now",secT:"Three sectors (120° each, 40 / 35 / 25% of traffic)",planT:"Capacity planning",chartT:"24-hour traffic vs. site capacity",chartS:"Bar colour = load of the busiest sector. Click any hour to jump there.",howT:"How the model works",foot:"Same assumptions as the Python package in this repository (celltraffic/config.py, traffic.py, cell.py). Figures are engineering averages, not measurements from a real network.",
+ svc:{video:"Video streaming",social:"Social media",web:"Web browsing",download:"Downloads & updates",calls:"Voice & video calls",gaming:"Online gaming",messaging:"Messaging"},
+ lv:["Quiet","Normal","Busy","Congested: users see slow data"],sector:"Sector",at:"Time",load:"busiest sector at",siteLoad:"site at",
+ dayTot:"Expected data today",peakH:"Busy hour",quietH:"Quietest hour",night:"Night",dayL:"Day",dot:"1 dot ≈ {n} users",bright:"Bright dot = using data now",cap:"Site capacity",peak:"Busy hour",
+ planBusy:"Busiest sector at busy hour",planMax:"Max subscribers at 80% load",planYears:"Years to upgrade at 20%/yr growth",planNow:"already over the 80% threshold",planNote:"Typical weekday, no event, same method as kpis.py.",
+ how:"<p><b>Radio.</b> 3 sectors × 120°. 4G: four LTE carriers per sector (20+20+10+10 MHz, 1.5–1.7 bit/s/Hz) = 98 Mbps per sector, 294 Mbps per site. 5G adds NR n78, 100 MHz TDD, 74% downlink, 5.4 bit/s/Hz = 399.6 Mbps, giving 497.6 Mbps per sector and 1,492.8 Mbps per site.</p><p><b>Demand.</b> Subscribers × GB/day spread over 24 h with an area-specific daily profile; weekend factor per area; a football match adds +45% at 20:00–22:00 and +15% in the hour before and after.</p><p><b>Services.</b> Seven classes with typical per-session rates (video 3 Mbps, social 1.2, web 0.8, downloads 6, calls 0.6, gaming 0.15, messaging 0.05). The mix shifts by time of day: updates at night, more video in the evening.</p><p><b>Randomness.</b> On every step, the number of active sessions per service and sector is drawn from a Poisson distribution. Sectors carry 40 / 35 / 25% of the traffic.</p><p><b>QoS.</b> Utilisation ρ = demand / capacity; traffic above capacity is unserved; latency = base + 6·ρ/(1−ρ) (capped near saturation); a new user gets half the spare capacity plus a fair share among heavy sessions, capped at the peak user rate (60 Mbps on 4G, 400 Mbps on 5G).</p>"},
+ ar:{title:"محاكي ترافيك برج الاتصالات",by:"إعداد",intro:"نموذج حي لبرج 4G / 5G بثلاث قطاعات على مدار اليوم: كم مستخدم متصل، ونوع البيانات اللي يستخدمونها، ومتى تجي ساعة الذروة، وكيف يأثر الازدحام على السرعة والتأخير.",code:"كود بايثون على GitHub",pause:"إيقاف مؤقت",play:"تشغيل",slow:"بطيء",normal:"عادي",fast:"سريع",a_res:"منطقة سكنية",a_biz:"منطقة مكاتب وأعمال",a_uni:"جامعة",a_hwy:"طريق سريع",t4:"برج 4G (294 Mbps)",t5:"برج 5G + 4G (1,493 Mbps)",event:"مباراة كورة 8–10 مساءً",weekend:"يوم عطلة",subs:"عدد المشتركين حول البرج",gb:"استهلاك المشترك باليوم",k_conn:"متصلين بالبرج",k_act:"جلسات نشطة الآن",k_dem:"ترافيك البرج الآن (Mbps)",k_rho:"استغلال طاقة البرج",k_lat:"التأخير في أزحم قطاع",k_spd:"سرعة مستخدم جديد",k_drop:"طلب ما ينخدم",k_day:"بيانات اليوم حتى الآن",mixT:"نوع البيانات اللي تمر الآن",secT:"القطاعات الثلاثة (كل قطاع 120°، و40 / 35 / 25% من الترافيك)",planT:"تخطيط السعة",chartT:"الترافيك على مدار 24 ساعة مقابل سعة البرج",chartS:"لون العمود = حمل أزحم قطاع. اضغط على أي ساعة عشان تقفز لها.",howT:"كيف يشتغل النموذج",foot:"نفس افتراضات مكتبة بايثون في هذا المستودع. الأرقام متوسطات هندسية، مو قياسات من شبكة حقيقية.",
+ svc:{video:"فيديو (يوتيوب، تيك توك، نتفلكس)",social:"سوشيال ميديا",web:"تصفح ويب",download:"تحميلات وتحديثات",calls:"مكالمات صوت وفيديو",gaming:"ألعاب أونلاين",messaging:"رسائل (واتساب وغيره)"},
+ lv:["هادي","طبيعي","ذروة","ازدحام: النت بطيء على الناس"],sector:"قطاع",at:"الساعة",load:"أزحم قطاع",siteLoad:"البرج",
+ dayTot:"المتوقع لليوم كامل",peakH:"ساعة الذروة",quietH:"أهدأ ساعة",night:"ليل",dayL:"نهار",dot:"كل نقطة ≈ {n} مستخدم",bright:"النقطة الواضحة = يستخدم نت الآن",cap:"سعة البرج",peak:"الذروة",
+ planBusy:"أزحم قطاع في ساعة الذروة",planMax:"أقصى عدد مشتركين عند حمل 80%",planYears:"سنوات حتى التوسعة (نمو 20% بالسنة)",planNow:"تجاوز حد 80% من الآن",planNote:"يوم عادي بدون مباريات، بنفس طريقة kpis.py.",
+ how:"<p><b>الراديو.</b> 3 قطاعات × 120°. في 4G: أربع موجات LTE لكل قطاع = 98 Mbps للقطاع و294 Mbps للبرج. و5G يضيف NR n78 بعرض 100 MHz (TDD، و74% داونلينك، و5.4 bit/s/Hz)، فيصير القطاع 497.6 Mbps والبرج 1,492.8 Mbps.</p><p><b>الطلب.</b> عدد المشتركين × GB باليوم، موزّعة على 24 ساعة حسب نوع المنطقة. المباراة تزيد الطلب 45% من 8 إلى 10 مساءً.</p><p><b>الخدمات.</b> سبع أنواع لكل وحدة سرعة نموذجية (فيديو 3 Mbps، وتحميلات 6، ورسائل 0.05...). والخليط يتغير حسب الوقت.</p><p><b>العشوائية.</b> عدد الجلسات لكل خدمة وقطاع يُسحب من توزيع Poisson في كل خطوة.</p><p><b>جودة الخدمة.</b> الاستغلال ρ = الطلب ÷ السعة، والزايد عن السعة ما ينخدم، والتأخير = الأساس + 6·ρ/(1−ρ).</p>"}};
+function tr(k){return TX[S.lang][k];}
+function applyLang(){var root=document.documentElement;root.lang=S.lang;root.dir=S.lang==="ar"?"rtl":"ltr";
+ var els=document.querySelectorAll("[data-i]");for(var i=0;i<els.length;i++){var k=els[i].getAttribute("data-i");if(TX[S.lang][k]!=null)els[i].textContent=TX[S.lang][k];}
+ $("play").textContent=playing?tr("pause"):tr("play");$("lang").textContent=S.lang==="ar"?"English":"عربي";$("how").innerHTML=tr("how");document.title=tr("title")+": Aiman Al-Fahad";}
+
+// ---------- UI ----------
+function $(id){return document.getElementById(id);}
+var playing=true,t=6.0;
+function syncUI(){$("speed").value=String(S.speed);$("area").value=S.area;$("tech").value=S.tech;$("subs").value=S.subs;$("gb").value=S.gb;
+ $("subsV").textContent=S.subs.toLocaleString("en");$("gbV").textContent=S.gb.toFixed(1);$("ev").classList.toggle("on",S.event);$("wk").classList.toggle("on",S.weekend);}
+$("speed").onchange=function(){S.speed=+this.value;};
+$("area").onchange=function(){S.area=this.value;dirty=true;};
+$("tech").onchange=function(){S.tech=this.value;dirty=true;};
+$("subs").oninput=function(){S.subs=+this.value;syncUI();dirty=true;};
+$("gb").oninput=function(){S.gb=+this.value;syncUI();dirty=true;};
+$("ev").onclick=function(){S.event=!S.event;syncUI();dirty=true;};
+$("wk").onclick=function(){S.weekend=!S.weekend;syncUI();dirty=true;};
+$("play").onclick=function(){playing=!playing;this.textContent=playing?tr("pause"):tr("play");};
+$("lang").onclick=function(){S.lang=S.lang==="ar"?"en":"ar";applyLang();dirty=true;};
+
+function lvl(r){if(r<0.5)return["#22a06b",0];if(r<0.8)return["#c99a06",1];if(r<1)return["#f18d13",2];return["#e5484d",3];}
+function hexA(h,a){var n=parseInt(h.slice(1),16);return"rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")";}
+function clock(hf){hf=((hf%24)+24)%24;var hh=Math.floor(hf),mm=Math.floor((hf-hh)*60);return(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm;}
+function fmt(v){return v>=1000?(v/1000).toFixed(1)+"G":String(Math.round(v));}
+function gbTxt(g){return g>=1000?(g/1000).toFixed(2)+" TB":Math.round(g).toLocaleString("en")+" GB";}
+var cols={};function readCols(){var cs=getComputedStyle(document.documentElement);["text","muted","border","accent"].forEach(function(k){cols[k]=cs.getPropertyValue("--"+k).trim();});}
+var mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;if(mq&&mq.addEventListener)mq.addEventListener("change",readCols);
+
+var NU=180,users=[];for(var i=0;i<NU;i++){var sx=Math.floor(i*3/NU);users.push({s:sx,a:-Math.PI/2+sx*2*Math.PI/3-Math.PI/3+(0.06+0.88*Math.random())*2*Math.PI/3,r:0.25+0.75*Math.sqrt(Math.random()),x:0,y:0});}
+var packets=[],spawnAcc=0,scene=$("scene"),chart=$("chart");
+function sizeC(c,h){var dpr=window.devicePixelRatio||1;c.style.height=h+"px";var w=c.clientWidth||300;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}var ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);return{ctx:ctx,w:w,h:h};}
+function pickSvc(mix){var r=Math.random(),a=0;for(var i=0;i<SERVICES.length;i++){a+=mix[SERVICES[i][0]];if(r<=a)return SERVICES[i];}return SERVICES[0];}
+function drawScene(c,dt,now){var H=window.innerWidth<600?230:280;var o=sizeC(scene,H),ctx=o.ctx,W=o.w;ctx.clearRect(0,0,W,H);
+ var hf=c.t%24,night=(hf<6||hf>=19);if(night){ctx.fillStyle="rgba(40,60,140,0.13)";ctx.fillRect(0,0,W,H);}
+ var cx=W/2,cy=H*0.57,rx=Math.min(W*0.44,340),ry=H*0.39;
+ for(var s=0;s<3;s++){var a0=-Math.PI/2+s*2*Math.PI/3-Math.PI/3,a1=a0+2*Math.PI/3,u=c.sec[s].rho,L=lvl(u)[0];ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,rx,a0,a1);ctx.closePath();ctx.fillStyle=hexA(L,0.08+0.22*Math.min(u,1.2));ctx.fill();ctx.strokeStyle=hexA(L,0.55);ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  var am=(a0+a1)/2;ctx.fillStyle=L;ctx.font="bold 12px system-ui,sans-serif";ctx.textAlign="center";ctx.direction="ltr";ctx.fillText("S"+(s+1)+" "+Math.round(u*100)+"%",cx+Math.cos(am)*rx*0.72,cy+Math.sin(am)*ry*0.72+4);}
+ var scale=Math.max(1,Math.ceil(S.subs/NU)),visN=Math.min(NU,Math.round(c.conn/scale)),actN=Math.min(visN,Math.max(c.active>0?1:0,Math.round(c.active/scale)));
+ var vis=[];for(var i=0;i<NU;i++){var us=users[i];us.x=cx+Math.cos(us.a)*us.r*rx;us.y=cy+Math.sin(us.a)*us.r*ry;}
+ for(i=0;i<NU;i++){var idx=(i*37)%NU;if(i>=visN)break;vis.push(idx);var u2=users[idx];ctx.beginPath();ctx.arc(u2.x,u2.y,i<actN?3:2.2,0,Math.PI*2);ctx.fillStyle=cols.text;ctx.globalAlpha=i<actN?0.85:0.28;ctx.fill();ctx.globalAlpha=1;}
+ var tx=cx,ty=cy-34,lc=lvl(c.maxRho)[0];var ph=(now/1000)%1.6/1.6;ctx.beginPath();ctx.arc(tx,ty,8+ph*38,0,Math.PI*2);ctx.strokeStyle=hexA(lc,0.6*(1-ph));ctx.lineWidth=2;ctx.stroke();
+ ctx.strokeStyle=cols.text;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-12,cy+20);ctx.lineTo(cx,ty);ctx.lineTo(cx+12,cy+20);ctx.stroke();ctx.lineWidth=1;ctx.beginPath();
+ for(var k=0;k<4;k++){var y1=cy+20-k*13,y2=y1-13,w1=12*(y1-ty)/(cy+20-ty),w2=12*(y2-ty)/(cy+20-ty);ctx.moveTo(cx-w1,y1);ctx.lineTo(cx+w2,y2);ctx.moveTo(cx+w1,y1);ctx.lineTo(cx-w2,y2);}ctx.stroke();
+ ctx.fillStyle=cols.text;ctx.fillRect(cx-10,ty-4,4,11);ctx.fillRect(cx+6,ty-4,4,11);ctx.fillRect(cx-2,ty-10,4,11);
+ if(playing&&actN>0){var rate=Math.min(110,c.dem/(S.tech==="4g"?3.2:13));spawnAcc+=rate*dt;while(spawnAcc>=1){spawnAcc--;if(packets.length>360)continue;var sv=pickSvc(c.mix);packets.push({u:vis[Math.floor(Math.random()*actN)],c:sv[2],p:0,down:Math.random()<0.85,sp:1/(0.6+Math.random()*0.5)});}}
+ packets=packets.filter(function(pk){var us=users[pk.u],slow=c.sec[us.s].rho>1?1/c.sec[us.s].rho:1;if(playing)pk.p+=pk.sp*dt*slow;if(pk.p>=1)return false;var p=pk.down?pk.p:1-pk.p;ctx.beginPath();ctx.arc(tx+(us.x-tx)*p,ty+(us.y-ty)*p,2.4,0,Math.PI*2);ctx.fillStyle=pk.c;ctx.fill();return true;});
+ ctx.direction="ltr";ctx.textAlign="left";ctx.fillStyle=cols.text;ctx.font="bold 20px system-ui,sans-serif";ctx.fillText(clock(hf),12,28);
+ ctx.font="12px system-ui,sans-serif";ctx.fillStyle=cols.muted;ctx.fillText(night?tr("night"):tr("dayL"),12,46);
+ ctx.textAlign="right";ctx.fillText(tr("dot").replace("{n}",scale),W-12,22);ctx.fillText(tr("bright"),W-12,38);}
+var hourly=null,dirty=true;
+function recalc(){var T=TECH[S.tech];hourly=[];for(var h=0;h<24;h++)hourly.push(hourMean(h,D));
+ var mx=0,pk=0,mn=1e12,lo=0;for(h=0;h<24;h++){if(hourly[h]>mx){mx=hourly[h];pk=h;}if(hourly[h]<mn){mn=hourly[h];lo=h;}}
+ var tot=servedUpTo(24);$("day").innerHTML=tr("dayTot")+": <b>"+gbTxt(tot)+"</b><br>"+tr("peakH")+": <b>"+(pk<10?"0":"")+pk+":00</b> ("+Math.round(mx)+" Mbps)<br>"+tr("quietH")+": <b>"+(lo<10?"0":"")+lo+":00</b> ("+Math.round(mn)+" Mbps)";
+ var u0=busySector(S.subs,S.area,S.gb,S.tech),per=busySector(1,S.area,S.gb,S.tech),maxS=Math.floor(THRESH/per);
+ var yrs=u0>=THRESH?tr("planNow"):(Math.min(Math.log(THRESH/u0)/Math.log(1.2),15).toFixed(1));
+ $("plan").innerHTML=tr("planBusy")+": <b style='color:"+lvl(u0)[0]+"'>"+Math.round(u0*100)+"%</b><br>"+tr("planMax")+": <b>"+maxS.toLocaleString("en")+"</b><br>"+tr("planYears")+": <b>"+yrs+"</b><br><span class='lbl'>"+tr("planNote")+"</span>";
+ dirty=false;}
+function drawChart(c){var o=sizeC(chart,window.innerWidth<600?170:200),ctx=o.ctx,W=o.w,H=o.h;ctx.clearRect(0,0,W,H);var T=TECH[S.tech],cap=T.sec*3,mx=0,pk=0;
+ for(var h=0;h<24;h++)if(hourly[h]>mx){mx=hourly[h];pk=h;}
+ var ymax=Math.max(cap*1.15,mx*1.12),pl=40,pr=10,pt=16,pb=22,cw=(W-pl-pr)/24,ph=H-pb-pt;ctx.direction="ltr";ctx.font="10px system-ui,sans-serif";ctx.textAlign="right";
+ for(var g=0;g<=4;g++){var y=H-pb-ph*g/4;ctx.fillStyle=cols.muted;ctx.fillText(fmt(ymax*g/4),pl-5,y+3);ctx.strokeStyle=cols.border;ctx.beginPath();ctx.moveTo(pl,y);ctx.lineTo(W-pr,y);ctx.stroke();}
+ for(h=0;h<24;h++){var bh=ph*hourly[h]/ymax;ctx.globalAlpha=h<=c.h?0.95:0.4;ctx.fillStyle=lvl(hourly[h]*SPLIT[0]/T.sec)[0];ctx.fillRect(pl+h*cw+1,H-pb-bh,Math.max(1,cw-2),bh);ctx.globalAlpha=1;
+  if(h%3===0){ctx.fillStyle=cols.muted;ctx.textAlign="center";ctx.fillText((h<10?"0":"")+h+":00",pl+h*cw+cw/2,H-7);}}
+ var yc=H-pb-ph*cap/ymax;ctx.setLineDash([5,4]);ctx.strokeStyle=cols.accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(pl,yc);ctx.lineTo(W-pr,yc);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+ ctx.fillStyle=cols.accent;ctx.textAlign="left";ctx.fillText(tr("cap")+" "+fmt(cap)+" Mbps",pl+4,yc-5);
+ var xn=pl+(c.t%24)*cw;ctx.strokeStyle=cols.text;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xn,pt-8);ctx.lineTo(xn,H-pb);ctx.stroke();ctx.lineWidth=1;
+ ctx.fillStyle=cols.text;ctx.textAlign="center";ctx.fillText(tr("peak"),Math.min(W-26,Math.max(pl+22,pl+pk*cw+cw/2)),Math.max(11,H-pb-ph*hourly[pk]/ymax-5));}
+chart.addEventListener("click",function(e){var r=chart.getBoundingClientRect(),h=Math.floor((e.clientX-r.left-40)/((r.width-50)/24));if(h>=0&&h<24){t=h+0.01;cur=step(t);}});
+function renderDom(c){var L=lvl(c.maxRho);var st=$("status");st.textContent=tr("at")+" "+clock(c.t)+" · "+tr("lv")[L[1]]+" · "+tr("load")+" "+Math.round(c.maxRho*100)+"% · "+tr("siteLoad")+" "+Math.round(c.rho*100)+"%";st.style.borderColor=L[0];st.style.background=hexA(L[0],0.12);
+ $("k_conn").textContent=c.conn.toLocaleString("en");$("k_act").textContent=c.active.toLocaleString("en");$("k_dem").textContent=Math.round(c.dem).toLocaleString("en");
+ $("k_rho").textContent=Math.round(c.rho*100)+"%";$("k_rho").style.color=lvl(c.rho)[0];$("k_lat").textContent=Math.round(c.lat)+" ms";$("k_spd").textContent=(c.nu<10?c.nu.toFixed(1):Math.round(c.nu))+" Mbps";
+ $("k_drop").textContent=c.drop.toFixed(0)+"%";$("k_drop").style.color=c.drop>0.5?"#e5484d":"";$("k_day").textContent=gbTxt(servedUpTo(c.t%24));
+ var hm="";SERVICES.forEach(function(s){var v=c.svc[s[0]],p=c.dem>0?v/c.dem:0;hm+='<div><div class="t"><span>'+tr("svc")[s[0]]+'</span><span>'+Math.round(p*100)+"% · "+v.toFixed(v<10?1:0)+' Mbps</span></div><div class="bar"><i style="width:'+Math.min(100,p*100/0.7)+"%;background:"+s[2]+'"></i></div></div>';});$("mix").innerHTML=hm;
+ var hs="";c.sec.forEach(function(sc,i){var col=lvl(sc.rho)[0];hs+='<div><div class="t"><span>'+tr("sector")+" "+(i+1)+" ("+Math.round(SPLIT[i]*100)+'%)</span><span>'+Math.round(sc.rho*100)+"% · "+Math.round(sc.lat)+' ms</span></div><div class="bar"><i style="width:'+Math.min(100,sc.rho*100)+"%;background:"+col+'"></i></div></div>';});$("sec").innerHTML=hs;}
+var last=null,domT=0,stepT=0,cur=null;
+function loop(now){if(last===null)last=now;var dt=Math.min(0.1,(now-last)/1000);last=now;if(playing){t+=S.speed*dt/60;if(t>=24)t-=24;}
+ if(dirty)recalc();if(!cur||now-stepT>250||dirty){cur=step(t);stepT=now;}else{cur.t=t;}
+ try{drawScene(cur,dt,now);drawChart(cur);if(now-domT>250){renderDom(cur);domT=now;}}catch(e){if(window.console)console.error(e);}
+ requestAnimationFrame(loop);}
+readCols();syncUI();applyLang();recalc();cur=step(t);renderDom(cur);requestAnimationFrame(loop);
+window.__sim={step:step,S:S,TECH:TECH,busySector:busySector,hourly:function(){return hourly;},setT:function(x){t=x;cur=step(t);renderDom(cur);}};
+})();
+</script>
+</body>
+</html>
